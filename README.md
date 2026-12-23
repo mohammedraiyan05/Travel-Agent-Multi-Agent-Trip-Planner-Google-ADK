@@ -48,6 +48,7 @@ flowchart TD
 ├── main.py                        # CLI entry point running travel_planner_agent via InMemoryRunner
 ├── requirements.txt               # Python dependencies (google-adk, ddgs)
 ├── .env                           # Local environment variables (GOOGLE_API_KEY, git-ignored)
+├── .env.example                   # Example environment template (copy to .env)
 ├── .gitignore                     # Ignores .venv, .env, caches, .adk/, logs, IDE files
 ├── image/                         # Architecture overview & ADK Web UI screenshots
 │   ├── adk-web-ui-output.png
@@ -108,7 +109,11 @@ flowchart TD
 
 3. **Configure your API key:**
 
-   Create a `.env` file in the project root:
+   Copy `.env.example` to `.env` in the project root and set your Gemini API key:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
 
    ```env
    GOOGLE_API_KEY=your_gemini_api_key_here
