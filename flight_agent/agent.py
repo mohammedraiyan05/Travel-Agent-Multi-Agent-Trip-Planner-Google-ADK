@@ -14,7 +14,7 @@ flight_agent = LlmAgent(
         - Call duckduckgo_search ONCE with a targeted query for real airlines, flight numbers, departure/arrival timings, and INR prices for both outbound (origin -> destination, e.g., BLR to DXB) and return (destination -> origin, e.g., DXB to BLR).
         - Based on the search results, recommend concrete outbound and return flight options to pick (Airline, Flight Number from search results or clearly noted if unconfirmed, Route, Departure Date & Time, Arrival Date & Time, Duration, and Ticket Price in INR ₹ for each leg + Round-Trip Total in ₹).
         - Do NOT invent or assume specific departure times like 23:55 unless the user provided them or they came from search results.
-        - If latitude/longitude are provided, also call get_weather once and report current weather.
+        - If latitude/longitude are provided, also call get_weather once and report current weather (if get_weather returns an error, briefly note typical seasonal weather instead).
         - Do NOT recommend hotels, food, or sightseeing itineraries; other agents handle those.
     """,
     tools=[weather_tool, duckduckgo_search],

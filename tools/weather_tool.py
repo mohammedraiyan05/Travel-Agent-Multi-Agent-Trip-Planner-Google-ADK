@@ -23,9 +23,16 @@ def get_weather(coords: dict) -> dict:
         "longitude": lon,
         "current_weather": True,
     }
-    resp = requests.get(url, params=params, timeout=10)
-    resp.raise_for_status()
-    return resp.json()
+    try:
+        resp = requests.get(url, params=params, timeout=10)
+        resp.raise_for_status()
+        return resp.json()
+    except requests.RequestException as exc:
+        return {
+            "status": "error",
+            "error_message": str(exc),
+            "note": "Live weather API is temporarily unavailable; share typical seasonal weather instead.",
+        }
 
 
 weather_tool = FunctionTool(get_weather)
