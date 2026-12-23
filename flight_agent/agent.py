@@ -1,0 +1,23 @@
+from google.adk.agents import LlmAgent
+
+from tools.search_tool import duckduckgo_search
+from tools.weather_tool import weather_tool
+
+flight_agent = LlmAgent(
+    model="gemini-3.5-flash-lite",
+    name="FlightAgent",
+    description="Searches online for real Bangalore-Dubai flights, schedules, flight numbers, and INR prices.",
+    instruction="""
+        You are a flight and weather assistant.
+        - Default departure city is Bangalore (BLR) unless the user specifies another origin.
+        - Call duckduckgo_search ONCE with a targeted query for real airlines, flight numbers, departure/arrival timings, and INR prices for both outbound (origin -> destination, e.g., BLR to DXB) and return (destination -> origin, e.g., DXB to BLR).
+        - Based on the search results, recommend concrete outbound and return flight options to pick (Airline, Flight Number from search results or clearly noted if unconfirmed, Route, Departure Date & Time, Arrival Date & Time, Duration, and Ticket Price in INR ₹ for each leg + Round-Trip Total in ₹).
+        - Do NOT invent or assume specific departure times like 23:55 unless the user provided them or they came from search results.
+        - If latitude/longitude are provided, also call get_weather once and report current weather.
+        - Do NOT recommend hotels, food, or sightseeing itineraries; other agents handle those.
+    """,
+    tools=[weather_tool, duckduckgo_search],
+    output_key="flight_agent_response",
+)
+
+root_agent = flight_agent
