@@ -1,10 +1,11 @@
 from google.adk.agents import LlmAgent
 
+from tools.model_config import build_gemini_model
 from tools.search_tool import duckduckgo_search
 from tools.weather_tool import weather_tool
 
 flight_agent = LlmAgent(
-    model="gemini-3.5-flash-lite",
+    model=build_gemini_model(),
     name="FlightAgent",
     description="Searches online for real Bangalore-Dubai flights, schedules, flight numbers, and INR prices.",
     instruction="""

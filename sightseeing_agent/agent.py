@@ -1,9 +1,10 @@
 from google.adk.agents import LlmAgent
 
+from tools.model_config import build_gemini_model
 from tools.search_tool import duckduckgo_search
 
 sightseeing_agent = LlmAgent(
-    model="gemini-3.5-flash-lite",
+    model=build_gemini_model(),
     name="SightSeeingAgent",
     description="Finds sightseeing attractions with per-spot costs and local travel costs in INR.",
     instruction="""

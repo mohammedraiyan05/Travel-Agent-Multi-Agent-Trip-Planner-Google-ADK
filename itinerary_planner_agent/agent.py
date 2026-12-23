@@ -1,7 +1,9 @@
 from google.adk.agents import LlmAgent
 
+from tools.model_config import build_gemini_model
+
 itinerary_planner_agent = LlmAgent(
-    model="gemini-3.5-flash-lite",
+    model=build_gemini_model(),
     name="ItineraryPlannerAgent",
     description="Builds a start-to-end itinerary from departure flight to return arrival with itemized INR costs.",
     instruction="""

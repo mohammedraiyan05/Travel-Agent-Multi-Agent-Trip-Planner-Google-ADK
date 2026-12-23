@@ -1,9 +1,10 @@
 from google.adk.agents import LlmAgent
 
+from tools.model_config import build_gemini_model
 from tools.search_tool import duckduckgo_search
 
 hotel_agent = LlmAgent(
-    model="gemini-3.5-flash-lite",
+    model=build_gemini_model(),
     name="HotelAgent",
     description="Finds hotels and food cost estimates in INR.",
     instruction="""
