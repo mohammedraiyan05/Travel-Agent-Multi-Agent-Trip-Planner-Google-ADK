@@ -1,2 +1,4 @@
 google-adk
 ddgs
+requests
+python-dotenv
