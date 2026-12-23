@@ -46,16 +46,19 @@ flowchart TD
 ```text
 .
 ├── main.py                        # CLI entry point running travel_planner_agent via InMemoryRunner
-├── requirements.txt               # Python dependencies (google-adk, ddgs)
+├── Dockerfile                     # Container build for Render (Python 3.12 + adk web on $PORT)
+├── .dockerignore                  # Excludes .venv, .env, .adk/, practice/, image/, caches from image
+├── requirements.txt               # Python dependencies (google-adk, ddgs, requests, python-dotenv)
 ├── .env                           # Local environment variables (GOOGLE_API_KEY, git-ignored)
 ├── .env.example                   # Example environment template (copy to .env)
 ├── .gitignore                     # Ignores .venv, .env, caches, .adk/, logs, IDE files
 ├── image/                         # Architecture overview & ADK Web UI screenshots
 │   ├── adk-web-ui-output.png
 │   └── architecture-overview.png
-├── tools/                         # Shared tool modules (no __init__.py so adk web ignores it)
+├── tools/                         # Shared tool & config modules (no __init__.py so adk web ignores it)
+│   ├── model_config.py            # Shared Gemini model factory with HttpRetryOptions (429/500/503/504)
 │   ├── search_tool.py             # duckduckgo_search via DDGS (duckduckgo,startpage,yahoo backends)
-│   └── weather_tool.py            # get_weather FunctionTool calling Open-Meteo API
+│   └── weather_tool.py            # get_weather FunctionTool calling Open-Meteo API (graceful 429 fallback)
 ├── flight_agent/                  # Standalone & sub-agent package for flights + weather
 │   ├── __init__.py
 │   └── agent.py
@@ -84,11 +87,11 @@ flowchart TD
 
 ## Tech Stack
 
-- **Framework:** Google Agent Development Kit (`google-adk`) — `LlmAgent`, `ParallelAgent`, `SequentialAgent`, `InMemoryRunner`, `FunctionTool`, `PreloadMemoryTool`, `BuiltInCodeExecutor`, `adk web`
-- **Models:** Gemini (`gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`) via Google AI Studio API
+- **Framework:** Google Agent Development Kit (`google-adk`) — `LlmAgent`, `ParallelAgent`, `SequentialAgent`, `InMemoryRunner`, `FunctionTool`, `PreloadMemoryTool`, `BuiltInCodeExecutor`, `Gemini`, `adk web`
+- **Models & Retries:** Gemini (`gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`) via Google AI Studio API, configured with `HttpRetryOptions` (6 attempts, exponential backoff for `429`, `500`, `503`, `504`) in `tools/model_config.py`
 - **Web Search (Free-Tier Friendly):** `ddgs` (`DDGS`) using `duckduckgo,startpage,yahoo` backends with a 5-second timeout
-- **Weather Data:** Open-Meteo Forecast API (`https://api.open-meteo.com/v1/forecast`) via `requests`
-- **Language & Environment:** Python 3.12+, `python-dotenv`
+- **Weather Data:** Open-Meteo Forecast API (`https://api.open-meteo.com/v1/forecast`) via `requests` with graceful fallback if rate-limited
+- **Deployment & Runtime:** Python 3.12+, `python-dotenv`, Docker (`Dockerfile`) for Render Web Service hosting
 
 ---
 
@@ -157,6 +160,18 @@ Plan a 7-day trip from Bangalore to Dubai and back to Bangalore from 24-Dec-2026
 
 ---
 
+## Deploying to Render (Free Tier with ADK Web UI)
+
+The repository includes a [`Dockerfile`](Dockerfile) and [`.dockerignore`](.dockerignore) configured to serve the ADK Web UI on Render's free tier (no credit card required):
+
+1. Push your repository to GitHub (`main`).
+2. In the [Render Dashboard](https://dashboard.render.com), select **New + → Web Service** and connect your repository.
+3. Choose **Language / Runtime: Docker** and **Instance Type: Free**.
+4. Under **Environment Variables**, add `GOOGLE_API_KEY` with your Gemini API key.
+5. Deploy the service—Render builds `Dockerfile` (`adk web --host 0.0.0.0 --port ${PORT:-10000} --session_service_uri=memory:// --artifact_service_uri=memory:// .`) and exposes the live UI (for example, `https://trip-planner-agent-xamz.onrender.com/dev-ui/`). Select **`travel_planner`** in the top dropdown to run the full pipeline.
+
+---
+
 ## Practice & Learning Scripts (`practice/`)
 
 | Script | Concept Covered | Details |
@@ -184,5 +199,6 @@ python .\practice\05-simple-agent-custom-tool.py
 
 - **Google Search Grounding quota (`429 RESOURCE_EXHAUSTED`):** Built-in `google_search` uses a separate grounding quota that may be `0` on unbilled Free-tier AI Studio keys. The main `travel_planner` pipeline and `practice/03-simple-agent-tool-duck-duck-go-search.py` use `ddgs` instead so they run on the Free tier.
 - **Deprecated models (`404 NOT_FOUND`):** `gemini-2.5-flash` and `gemini-2.5-flash-lite` return `404 NOT_FOUND` for newer API users; this repo uses `gemini-3.5-flash-lite` / `gemini-3.1-flash-lite`.
-- **Transient `503 UNAVAILABLE`:** During peak Gemini API load, `ParallelAgent` calls can occasionally receive `503 UNAVAILABLE`; re-running the request resolves it.
+- **Transient `503 UNAVAILABLE`:** During peak Gemini API load, `ParallelAgent` calls can hit `503 UNAVAILABLE`. `tools/model_config.py` configures `HttpRetryOptions` (up to 6 attempts with exponential backoff) on all four main agents to recover automatically.
+- **Open-Meteo `429 Too Many Requests` on shared hosting:** Shared cloud IPs (such as Render free tier) can occasionally be rate-limited by Open-Meteo. `tools/weather_tool.py` catches `requests.RequestException` and returns a structured error so `FlightAgent` falls back to typical seasonal weather without crashing the pipeline.
 - **`adk web` on Windows:** ADK forces `--no-reload` on Windows to preserve subprocess support for tools, so restart `adk web` (`Ctrl+C`, then `adk web`) after editing agent files.
